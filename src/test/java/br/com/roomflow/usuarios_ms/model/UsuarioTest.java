@@ -21,7 +21,7 @@ class UsuarioTest {
             @DisplayName("Dado um usuario com dados validos")
             @Test
             void teste1() {
-                Usuario usuario = new Usuario("Teste", "teste@email.com");
+                Usuario usuario = new Usuario("Teste", "teste@email.com", "12345678");
 
                 assertEquals("Teste", usuario.getNome());
                 assertEquals("teste@email.com", usuario.getEmail());
@@ -31,7 +31,7 @@ class UsuarioTest {
             @DisplayName("Dado um usuario com email com dois niveis de dominio")
             @Test
             void teste2() {
-                assertDoesNotThrow(() -> new Usuario("Teste", "teste@email.com.br"));
+                assertDoesNotThrow(() -> new Usuario("Teste", "teste@email.com.br", "12345678"));
             }
         }
 
@@ -41,31 +41,31 @@ class UsuarioTest {
             @DisplayName("Dado um usuario com nome em branco")
             @Test
             void teste1() {
-                assertThrows(ValidacaoException.class, () -> new Usuario("", "teste@email.com"));
+                assertThrows(ValidacaoException.class, () -> new Usuario("", "teste@email.com", "12345678"));
             }
 
             @DisplayName("Dado um usuario com email em branco")
             @Test
             void teste2() {
-                assertThrows(ValidacaoException.class, () -> new Usuario("Teste", ""));
+                assertThrows(ValidacaoException.class, () -> new Usuario("Teste", "", "12345678"));
             }
 
             @DisplayName("Dado um usuario com email invalido")
             @Test
             void teste3() {
-                assertThrows(ValidacaoException.class, () -> new Usuario("Teste", "email-invalido"));
+                assertThrows(ValidacaoException.class, () -> new Usuario("Teste", "email-invalido", "12345678"));
             }
 
             @DisplayName("Dado um usuario com nome null")
             @Test
             void teste4() {
-                assertThrows(ValidacaoException.class, () -> new Usuario(null, "teste@email.com"));
+                assertThrows(ValidacaoException.class, () -> new Usuario(null, "teste@email.com", "12345678"));
             }
 
             @DisplayName("Dado um usuario com email null")
             @Test
             void teste5() {
-                assertThrows(ValidacaoException.class, () -> new Usuario("Teste", null));
+                assertThrows(ValidacaoException.class, () -> new Usuario("Teste", null, "12345678"));
             }
         }
     }
@@ -162,7 +162,7 @@ class UsuarioTest {
     }
 
     private Usuario criarUsuario() {
-       Usuario usuario = new Usuario("Teste", "teste@email.com");
+       Usuario usuario = new Usuario("Teste", "teste@email.com", "12345678");
        setField(usuario, "id", 1L);
        return usuario;
     }

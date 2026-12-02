@@ -4,4 +4,5 @@ public enum TipoErro {
     VALIDACAO,
     RECURSO_NAO_ENCONTRADO,
     CONFLITO,
+    NAO_AUTENTICADO,
 }

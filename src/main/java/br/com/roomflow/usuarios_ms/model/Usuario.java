@@ -18,17 +18,27 @@ public class Usuario {
     private String nome;
     private String email;
     private boolean ativo;
+    private String senhaHash;
+    @Enumerated(EnumType.STRING)
+    private Perfil perfil;
 
     private static final Pattern EMAIL_PATTERN =
             Pattern.compile("^[\\w.+-]+@[\\w-]+(\\.[\\w-]+)*\\.[a-zA-Z]{2,}$");
 
-    public Usuario(String nome, String email) {
+    public Usuario(String nome, String email, String senha) {
+        this(nome, email, senha, Perfil.USER);
+    }
+
+    public Usuario(String nome, String email, String senhaHash, Perfil perfil) {
         validarNome(nome);
         validarEmail(email);
+        validarSenhaHash(senhaHash);
 
         this.nome = nome;
         this.email = email;
         this.ativo = true;
+        this.perfil = perfil;
+        this.senhaHash = senhaHash;
     }
 
     public void atualizarDados(String nome, String email) {
@@ -57,6 +67,12 @@ public class Usuario {
         }
         if (!EMAIL_PATTERN.matcher(email).matches()) {
             throw new ValidacaoException("E-mail inválido!");
+        }
+    }
+
+    private void validarSenhaHash(String senhaHash) {
+        if (senhaHash == null || senhaHash.isBlank()) {
+            throw new ValidacaoException("Senha obrigatória!");
         }
     }
 }

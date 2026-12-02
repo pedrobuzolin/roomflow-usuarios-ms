@@ -9,6 +9,7 @@ import br.com.roomflow.usuarios_ms.model.Usuario;
 import br.com.roomflow.usuarios_ms.repository.UsuarioRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Sort;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,6 +20,7 @@ import java.util.List;
 @Transactional
 public class UsuarioService {
     private final UsuarioRepository repository;
+    private final PasswordEncoder encoder;
 
     @Transactional(readOnly = true)
     public List<UsuarioDto> buscarTodosUsuarios() {
@@ -40,7 +42,8 @@ public class UsuarioService {
             throw new ConflitoException("E-mail já cadastrado!");
         }
 
-        Usuario usuario = repository.save(new Usuario(dto.nome(), dto.email()));
+        String senhaHash = encoder.encode(dto.senha());
+        Usuario usuario = repository.save(new Usuario(dto.nome(), dto.email(), senhaHash));
         return usuario.getId();
     }
 

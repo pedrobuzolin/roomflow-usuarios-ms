@@ -8,6 +8,9 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/roomflow_usuarios
       SPRING_DATASOURCE_USERNAME: ${DB_USER}
       SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET}
+      ADMIN_EMAIL: ${ADMIN_EMAIL}
+      ADMIN_SENHA: ${ADMIN_SENHA}
     depends_on:
       db:
         condition: service_healthy

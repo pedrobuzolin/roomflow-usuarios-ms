@@ -7,6 +7,7 @@ import br.com.roomflow.usuarios_ms.service.UsuarioService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.util.UriComponentsBuilder;
 
@@ -20,12 +21,14 @@ public class UsuarioController {
     private final UsuarioService service;
 
     @GetMapping
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<List<UsuarioDto>> listarTodosUsuarios() {
         List<UsuarioDto> usuarios = service.buscarTodosUsuarios();
         return ResponseEntity.ok().body(usuarios);
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN') or #id.toString() == authentication.name")
     public ResponseEntity<UsuarioDto> buscarUsuarioPorId(@PathVariable Long id) {
         return ResponseEntity.ok().body(service.buscarUsuarioPorId(id));
     }
@@ -38,12 +41,14 @@ public class UsuarioController {
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN') or #id.toString() == authentication.name")
     public ResponseEntity<Void> atualizarUsuario(@PathVariable Long id, @RequestBody @Valid AtualizacaoUsuarioDto dto) {
         service.atualizar(id, dto);
         return ResponseEntity.ok().build();
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN') or #id.toString() == authentication.name")
     public ResponseEntity<Void> deletarUsuario(@PathVariable Long id) {
         service.deletar(id);
         return ResponseEntity.noContent().build();

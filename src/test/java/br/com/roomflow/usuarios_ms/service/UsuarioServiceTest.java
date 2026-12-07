@@ -12,9 +12,11 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Sort;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.List;
 import java.util.Optional;
@@ -30,11 +32,14 @@ class UsuarioServiceTest {
     @Mock
     private UsuarioRepository repository;
 
+    @Mock
+    private PasswordEncoder encoder;
+
     private UsuarioService service;
 
     @BeforeEach
     void configurar() {
-        service = new UsuarioService(repository);
+        service = new UsuarioService(repository, encoder);
     }
 
     @DisplayName("Quando cadastrar usuario")
@@ -46,16 +51,32 @@ class UsuarioServiceTest {
         class Sucesso {
             @DisplayName("Dado um usuario com todos os dados")
             @Test
-            void teste1() {
-                CadastroUsuarioDto dto = new CadastroUsuarioDto("Teste", "teste@email.com");
+            void dadosValidos() {
+                CadastroUsuarioDto dto = new CadastroUsuarioDto("Teste", "teste@email.com", "12345678");
                 Usuario usuarioSalvo = criarUsuario(1L, "Teste", "teste@email.com");
                 when(repository.existsByEmail("teste@email.com")).thenReturn(false);
+                when(encoder.encode("12345678")).thenReturn("hash-bcrypt");
                 when(repository.save(any(Usuario.class))).thenReturn(usuarioSalvo);
 
                 Long id = service.cadastrar(dto);
 
                 assertEquals(1L, id);
                 verify(repository, times(1)).save(any(Usuario.class));
+            }
+
+            @DisplayName("Dado um usuario novo, deve salvar o hash e não a senha em texto puro")
+            @Test
+            void senhaSalvaComoHash() {
+                CadastroUsuarioDto dto = new CadastroUsuarioDto("Teste", "teste@email.com", "12345678");
+                when(repository.existsByEmail("teste@email.com")).thenReturn(false);
+                when(encoder.encode("12345678")).thenReturn("hash-bcrypt");
+                when(repository.save(any(Usuario.class))).thenAnswer(inv -> inv.getArgument(0));
+
+                service.cadastrar(dto);
+
+                ArgumentCaptor<Usuario> captor = ArgumentCaptor.forClass(Usuario.class);
+                verify(repository).save(captor.capture());
+                assertEquals("hash-bcrypt", captor.getValue().getSenhaHash());
             }
         }
 
@@ -65,8 +86,8 @@ class UsuarioServiceTest {
 
             @DisplayName("Dado um email ja cadastrado")
             @Test
-            void teste1() {
-                CadastroUsuarioDto dto = new CadastroUsuarioDto("Teste", "teste@email.com");
+            void emailJaCadastrado() {
+                CadastroUsuarioDto dto = new CadastroUsuarioDto("Teste", "teste@email.com", "12345678");
                 when(repository.existsByEmail("teste@email.com")).thenReturn(true);
 
                 assertThrows(ConflitoException.class, () -> service.cadastrar(dto));
@@ -85,7 +106,7 @@ class UsuarioServiceTest {
 
             @DisplayName("Dado um usuario com dados válidos")
             @Test
-            void teste1() {
+            void dadosValidos() {
                 Usuario usuario = criarUsuario(1L, "Teste", "teste@email.com");
                 when(repository.findByIdAndAtivoTrue(1L)).thenReturn(Optional.of(usuario));
 
@@ -105,7 +126,7 @@ class UsuarioServiceTest {
 
             @DisplayName("Dado um email ja cadastrado")
             @Test
-            void teste1() {
+            void emailJaCadastrado() {
                 Usuario usuario = criarUsuario(1L, "Teste", "teste@email.com");
                 when(repository.findByIdAndAtivoTrue(1L)).thenReturn(Optional.of(usuario));
 
@@ -119,7 +140,7 @@ class UsuarioServiceTest {
 
             @DisplayName("Dado um usuario inexistente")
             @Test
-            void teste2() {
+            void usuarioInexistente() {
                 AtualizacaoUsuarioDto dto = new AtualizacaoUsuarioDto("Teste 1", "teste1@email.com");
                 when(repository.findByIdAndAtivoTrue(1L)).thenReturn(Optional.empty());
 
@@ -138,7 +159,7 @@ class UsuarioServiceTest {
 
             @DisplayName("Ao buscar um usuario com ID existente")
             @Test
-            void teste1() {
+            void usuarioExistente() {
                 Usuario usuario = criarUsuario(1L, "Teste", "teste@email.com");
                 when(repository.findByIdAndAtivoTrue(1L)).thenReturn(Optional.of(usuario));
 
@@ -150,7 +171,7 @@ class UsuarioServiceTest {
 
             @DisplayName("Ao trazer lista de usuarios ativos")
             @Test
-            void teste2() {
+            void listaUsuariosAtivos() {
                 Usuario usuario = criarUsuario(1L, "Teste", "teste@email.com");
                 Usuario usuario2 = criarUsuario(2L, "Usuario", "usuario@email.com");
                 when(repository.findAllByAtivoTrue(Sort.by(Sort.Direction.ASC,"nome"))).thenReturn(List.of(usuario, usuario2));
@@ -171,7 +192,7 @@ class UsuarioServiceTest {
 
             @DisplayName("Ao tentar buscar usuario inativo")
             @Test
-            void teste1() {
+            void usuarioInativo() {
                 when(repository.findByIdAndAtivoTrue(1L)).thenReturn(Optional.empty());
 
                 assertThrows(RecursoNaoEncontradoException.class, () -> service.buscarUsuarioPorId(1L));
@@ -188,7 +209,7 @@ class UsuarioServiceTest {
         class Sucesso {
             @DisplayName("Dado um usuario com dados válidos e ativo")
             @Test
-            void teste1() {
+            void dadosValidosEAtivo() {
                 Usuario usuario = criarUsuario(1L, "Teste", "teste@email.com");
                 when(repository.findByIdAndAtivoTrue(1L)).thenReturn(Optional.of(usuario));
 
@@ -206,7 +227,7 @@ class UsuarioServiceTest {
 
             @DisplayName("Dado um usuario inexistente")
             @Test
-            void teste1() {
+            void usuarioInexistente() {
                 when(repository.findByIdAndAtivoTrue(1L)).thenReturn(Optional.empty());
 
                 assertThrows(RecursoNaoEncontradoException.class, () -> service.deletar(1L));
@@ -215,7 +236,7 @@ class UsuarioServiceTest {
     }
 
     private Usuario criarUsuario(Long id, String nome, String email) {
-        Usuario usuario = new Usuario(nome, email);
+        Usuario usuario = new Usuario(nome, email, "12345678");
         setField(usuario, "id", id);
 
         return usuario;

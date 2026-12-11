@@ -21,6 +21,7 @@ public class Usuario {
     private String senhaHash;
     @Enumerated(EnumType.STRING)
     private Perfil perfil;
+    private Long githubId;
 
     private static final Pattern EMAIL_PATTERN =
             Pattern.compile("^[\\w.+-]+@[\\w-]+(\\.[\\w-]+)*\\.[a-zA-Z]{2,}$");
@@ -39,6 +40,22 @@ public class Usuario {
         this.ativo = true;
         this.perfil = perfil;
         this.senhaHash = senhaHash;
+    }
+
+    public static Usuario doGithub(Long githubId, String nome, String email) {
+        if (githubId == null) {
+            throw new ValidacaoException("Id do GitHub obrigatório!");
+        }
+        Usuario usuario = new Usuario();
+        usuario.validarNome(nome);
+        usuario.validarEmail(email);
+
+        usuario.githubId = githubId;
+        usuario.nome = nome;
+        usuario.email = email;
+        usuario.perfil = Perfil.USER;
+        usuario.ativo = true;
+        return usuario;
     }
 
     public void atualizarDados(String nome, String email) {

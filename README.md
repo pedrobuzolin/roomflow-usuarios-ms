@@ -4,7 +4,7 @@ Microsserviço de usuários do [Roomflow](https://github.com/pedrobuzolin/roomfl
 
 - **Porta:** 8082
 - **Banco:** PostgreSQL `roomflow_usuarios`, gerenciado com Flyway
-- **Stack:** Java 26, Spring Boot 4.1, Spring Data JPA, Spring Security (OAuth2 Resource Server e OAuth2 Client), BCrypt
+- **Stack:** Java 26, Spring Boot 4.1, Spring Data JPA, Spring Security (OAuth2 Resource Server e OAuth2 Client), BCrypt, Testcontainers
 
 ## Endpoints
 
@@ -110,7 +110,12 @@ O compose sobe a aplicação e o banco (porta 5433 no host). Para rodar pela IDE
 ## Testes
 
 ```bash
-./mvnw test
+./mvnw test      # 43 testes unitários e de controller (sem Docker)
+./mvnw verify    # inclui os 8 testes de integração (precisa do Docker aberto)
 ```
 
 Os testes de controller usam tokens simulados (`jwt()` do `spring-security-test`) e cobrem 401, 403 e a regra de dono.
+
+O `AutenticacaoIT` sobe a aplicação com um PostgreSQL real (Testcontainers) e percorre a API por HTTP: cadastro, login, JWT com `sub` e `perfil`, senha gravada com BCrypt, USER restrito ao próprio cadastro, ADMIN com acesso total, 401 sem token ou com token adulterado, e usuário removido sem acesso ao login.
+
+Os testes de integração usam o perfil `integration`, com a configuração própria em `src/test/resources/application-integration.properties`. Por isso não dependem das variáveis de ambiente do sistema.
